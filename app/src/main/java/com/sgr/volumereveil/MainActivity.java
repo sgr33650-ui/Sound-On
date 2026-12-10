@@ -84,6 +84,8 @@ public class MainActivity extends Activity {
                 audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0, "");
         root.addView(checkbox("Si le Bluetooth se connecte plus tard dans la journée, "
                 + "remettre son volume (1 fois par jour)", VolumeLogic.K_BT_CONNECT));
+        if (!prefs.contains(VolumeLogic.K_BT_DELAY)) prefs.edit().putInt(VolumeLogic.K_BT_DELAY, 5).apply();
+        addSlider("Attente après connexion Bluetooth", VolumeLogic.K_BT_DELAY, 20, 0, " s");
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                 && checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT)

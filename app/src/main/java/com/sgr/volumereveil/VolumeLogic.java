@@ -33,6 +33,7 @@ public final class VolumeLogic {
     static final String K_MEDIA = "volMedia";
     static final String K_MEDIA_ON = "mediaActif";
     static final String K_BT_CONNECT = "auBluetooth";
+    static final String K_BT_DELAY = "delaiBluetoothSec";
 
     private VolumeLogic() {}
 

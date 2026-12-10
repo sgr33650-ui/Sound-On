@@ -56,12 +56,24 @@ public class RestoreReceiver extends BroadcastReceiver {
         if (DateUtils.isToday(p.getLong(K_BT_DONE, 0))) return;      // déjà fait aujourd'hui
 
         AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
-        // Laisser le temps à la sortie audio Bluetooth de s'activer
-        for (int i = 0; i < 10 && !VolumeLogic.bluetoothActif(am); i++) VolumeLogic.pause(1000);
+        // 1. Attendre que la sortie audio Bluetooth soit vraiment active (15 s max)
+        for (int i = 0; i < 15 && !VolumeLogic.bluetoothActif(am); i++) VolumeLogic.pause(1000);
         if (!VolumeLogic.bluetoothActif(am)) return;
 
-        String r = VolumeLogic.setVol(am, AudioManager.STREAM_MUSIC,
-                p.getInt(VolumeLogic.K_MEDIA, 8), "média Bluetooth");
+        // 2. Attente réglable : certains autoradios/casques imposent leur volume juste après connexion
+        VolumeLogic.pause(p.getInt(VolumeLogic.K_BT_DELAY, 5) * 1000L);
+
+        int voulu = p.getInt(VolumeLogic.K_MEDIA, 8);
+        String r = VolumeLogic.setVol(am, AudioManager.STREAM_MUSIC, voulu, "média Bluetooth");
+
+        // 3. Contrôle 8 s plus tard : si l'appareil a re-changé le volume, on le remet une fois
+        VolumeLogic.pause(8000);
+        int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+        if (VolumeLogic.bluetoothActif(am)
+                && am.getStreamVolume(AudioManager.STREAM_MUSIC) != Math.min(voulu, max)) {
+            r += "Re-modifié par l'appareil, remis : "
+                    + VolumeLogic.setVol(am, AudioManager.STREAM_MUSIC, voulu, "média Bluetooth");
+        }
         p.edit().putLong(K_BT_DONE, System.currentTimeMillis()).apply();
         VolumeLogic.log(c, "Bluetooth connecté : " + r);
     }
